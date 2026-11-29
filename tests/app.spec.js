@@ -44,6 +44,8 @@ test('first launch prompts manual exclusive code, then supports barcode, copy, f
   await expect(page.locator('#exclusive-card')).toBeVisible();
   await expect(page.locator('#exclusive-number')).toHaveText('A12BC345');
   await expect(page.locator('#exclusive-barcode-stage svg.barcode-svg')).toBeVisible();
+  await expect(page.locator('#enlarge-exclusive')).toContainText('全屏扫码');
+  await expect(page.locator('#exclusive-page')).not.toContainText('可填写在收件地址');
   await expect(page.locator('#exclusive-switcher [data-exclusive-add]')).toBeVisible();
   await expect(page.locator('#copy-exclusive')).toHaveCount(0);
   await expect(page.locator('#exclusive-switcher [data-exclusive-select]')).toHaveText(['我的']);
@@ -72,6 +74,7 @@ test('first launch prompts manual exclusive code, then supports barcode, copy, f
   // Help dialog opens and closes
   await page.locator('#open-help').click();
   await expect(page.locator('#help-dialog')).toBeVisible();
+  await expect(page.locator('#help-dialog')).toContainText('收件地址');
   await page.locator('#help-dialog .primary-button').click();
   await expect(page.locator('#help-dialog')).not.toBeVisible();
 
@@ -83,6 +86,9 @@ test('first launch prompts manual exclusive code, then supports barcode, copy, f
   await expect(page.locator('#exclusive-page')).toBeVisible();
   expect(await page.evaluate(() => window.handleAndroidBack())).toBe(false);
   await page.getByRole('button', { name: '取件码', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '我的取件码', exact: true })).toHaveCount(1);
+  await expect(page.locator('#auto-import-bar').getByRole('button')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: '添加取件码', exact: true })).toHaveCount(1);
   await page.screenshot({ path: 'test-results/pickup-empty.png', fullPage: true, animations: 'disabled' });
 });
 
@@ -342,6 +348,9 @@ test('escapes stored labels, fits small phones, and works offline', async ({ pag
   await page.locator('#code-form [type="submit"]').click();
   await expect(page.locator('.pickup-label')).toHaveText(unsafeLabel);
   await expect(page.locator('.pickup-label img')).toHaveCount(0);
+  const toolbar = page.locator('#auto-import-bar');
+  await expect(toolbar.getByRole('button')).toHaveCount(4);
+  expect(await toolbar.evaluate(element => element.offsetHeight)).toBe(42);
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
@@ -410,7 +419,7 @@ test('smart paste import, clipboard banner, and Android SMS/notification/share c
   });
 
   await expect(page.locator('.pickup-card')).toHaveCount(4);
-  await expect(page.locator('#quick-notify-label')).toHaveText('通知抓取 · 已开');
+  await expect(page.locator('#quick-notify-btn')).toHaveAccessibleName('通知导入 · 已开启');
   await expect(page.locator('#clipboard-banner')).toBeVisible();
   await expect(page.locator('#clipboard-banner-code')).toHaveText('998877');
   await page.screenshot({ path: 'test-results/pickup-auto-import.png', animations: 'disabled' });

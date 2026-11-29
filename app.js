@@ -979,15 +979,15 @@
   function updateExclusivePreview() {
     const normalized = barcodeAPI.normalizeExclusiveCode(exclusiveCodeInput.value);
     if (draftImageDataUrl) {
-      barcodeSourceBadge.textContent = '已导入微信条码图';
+      barcodeSourceBadge.textContent = '微信原图';
       clearBarcodeImageBtn.hidden = false;
       barcodePreviewBox.innerHTML = `<img src="${draftImageDataUrl}" alt="已导入条码预览">`;
       return;
     }
-    barcodeSourceBadge.textContent = '自动生成标准条码';
+    barcodeSourceBadge.textContent = '标准条码';
     clearBarcodeImageBtn.hidden = true;
     if (!normalized) {
-      barcodePreviewBox.textContent = '输入专属码后实时预览条形码';
+      barcodePreviewBox.textContent = '暂无条码';
       return;
     }
     if (!barcodeAPI.isValidCode128B(normalized)) {
@@ -1000,7 +1000,7 @@
   function openExclusiveEditor(item = null) {
     exclusiveForm.reset();
     exclusiveEditId.value = item?.id || '';
-    exclusiveDialogTitle.textContent = item ? '编辑 / 更换专属码' : '放入我的专属码';
+    exclusiveDialogTitle.textContent = item ? '编辑专属码' : '添加专属码';
     exclusiveCodeInput.value = item?.code || '';
     exclusiveLabelInput.value = item?.label || '';
     draftImageDataUrl = item?.imageDataUrl || '';
@@ -1465,16 +1465,16 @@
     const selectedCount = draftParsedItems.filter(item => item.selected && !item.duplicate).length;
     importConfirmBtn.disabled = selectedCount === 0;
     importConfirmBtn.querySelector('span').textContent = selectedCount > 0
-      ? `导入选中的 ${selectedCount} 个取件码`
-      : '导入选中的取件码';
+      ? `导入 ${selectedCount} 个取件码`
+      : '导入取件码';
   }
 
   function renderImportPreview() {
     const raw = importTextInput.value.trim();
     if (!raw) {
-      importParseSummary.textContent = '粘贴后自动识别';
+      importParseSummary.textContent = '';
       importParseSummary.classList.remove('has-items');
-      importPreviewList.innerHTML = '<div class="import-preview-empty">支持菜鸟驿站、丰巢、易递通、兔喜、妈妈驿站、顺丰、京东、拼多多等短信与微信通知，一次可粘贴多条。</div>';
+      importPreviewList.replaceChildren();
       updateImportConfirmState();
       return;
     }
@@ -1483,9 +1483,7 @@
         ? `已过滤 ${draftSkippedSignedCount} 条已签收/已取件消息`
         : '未识别到取件码';
       importParseSummary.classList.remove('has-items');
-      importPreviewList.innerHTML = draftSkippedSignedCount > 0
-        ? '<div class="import-preview-empty">粘贴的消息都是已签收/已取件记录，已自动跳过，不再重复导入。</div>'
-        : '<div class="import-preview-empty">暂未识别到有效取件码（已自动过滤验证码、手机号和运单号）。可直接粘贴完整取件短信或微信通知。</div>';
+      importPreviewList.replaceChildren();
       updateImportConfirmState();
       return;
     }
@@ -1629,10 +1627,11 @@
     const notifyActive = notifyGranted && Boolean(autoStatus.notifyEnabled);
 
     quickSmsBtn.classList.toggle('is-active', smsReady);
-    quickSmsLabel.textContent = smsScanBusy ? '扫描中…' : (smsReady ? '扫描短信' : '短信导入');
+    quickSmsLabel.textContent = smsScanBusy ? '扫描中…' : '扫描短信';
 
     quickNotifyBtn.classList.toggle('is-active', notifyActive);
-    quickNotifyLabel.textContent = notifyActive ? '通知抓取 · 已开' : (notifyGranted ? '通知抓取 · 暂停' : '通知抓取 · 未开');
+    quickNotifyLabel.textContent = notifyActive ? '开' : (notifyGranted ? '暂停' : '关');
+    quickNotifyBtn.setAttribute('aria-label', `通知导入 · ${notifyActive ? '已开启' : (notifyGranted ? '已暂停' : '未开启')}`);
 
     smsStatusPill.className = 'status-pill' + (smsReady ? ' is-on' : '');
     smsStatusPill.textContent = !isAndroid ? '安卓端可用' : (smsReady ? '已授权' : '未授权');
@@ -1671,17 +1670,10 @@
     openAppSettingsBtn.disabled = !isAndroid;
 
     if (isAndroid && autoStatus.lastSmsSyncTs > 0) {
-      smsLastResult.textContent = `上次扫描：${formatShortTime(autoStatus.lastSmsSyncTs)}（已取件/已删除的旧码不再复活）`;
+      smsLastResult.textContent = `上次扫描 ${formatShortTime(autoStatus.lastSmsSyncTs)}`;
     }
-    if (isAndroid) {
-      notifyCaptureSummary.textContent = notifyActive
-        ? `正在本地监听取件通知 · 已累计捕获 ${autoStatus.notifyCapturedCount || 0} 条`
-        : (notifyGranted
-          ? '系统权限已授权，当前处于暂停状态，打开上方开关即可恢复。'
-          : '开启后微信易递通、菜鸟、拼多多、丰巢等取件通知会自动识别入库。');
-    } else {
-      notifyCaptureSummary.textContent = '在安卓安装包中可直接开启系统通知监听与短信扫描；网页端请使用「文本 / 剪贴板」导入。';
-    }
+    const capturedCount = autoStatus.notifyCapturedCount || 0;
+    notifyCaptureSummary.textContent = notifyGranted && capturedCount > 0 ? `已捕获 ${capturedCount} 条` : '';
   }
 
   function applyStatusFromJson(jsonStr) {
@@ -1813,7 +1805,6 @@
   };
 
   $('#open-smart-import').addEventListener('click', () => openImportDialog('paste'));
-  $('#quick-paste-btn').addEventListener('click', () => openImportDialog('paste'));
   quickSmsBtn.addEventListener('click', () => {
     if (autoStatus.isAndroid && autoStatus.hasSmsPermission) triggerSmsScan(false);
     else openImportDialog('auto');

@@ -27,10 +27,10 @@
     <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 3h6l1 4H8l1-4Zm-3 4 1 14h10l1-14M10 11v6m4-6v6"/></symbol>
     <symbol id="icon-pencil" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4"/></symbol>
     <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4m.1 3h.01"/></symbol>
     <symbol id="icon-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-6 6-2-2-5 5"/></symbol>
     <symbol id="icon-image-edit" viewBox="0 0 24 24"><rect x="3" y="3" width="15" height="15" rx="3"/><circle cx="8" cy="8" r="1.25"/><path d="m3 15 4-4 4 4 2-2 5 5M14 21l6-6m-5 1 5-5 2 2-5 5-3 1 1-3Z"/></symbol>
     <symbol id="icon-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
-    <symbol id="icon-sparkle" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 3v3m-1.5-1.5h3M5 17v3m-1.5-1.5h3"/></symbol>
     <symbol id="icon-sms" viewBox="0 0 24 24"><path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H9l-5 4V6Z"/><path d="M8 9h8M8 13h5"/></symbol>
     <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9Z"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
     <symbol id="icon-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></symbol>
@@ -59,58 +59,41 @@
           <div class="exclusive-card-bar">
             <span id="exclusive-owner-badge" class="owner-badge">我的专属码</span>
             <button id="edit-exclusive" class="subtle-action-button" type="button">
-              <svg><use href="#icon-pencil"/></svg><span>编辑 / 换码</span>
+              <svg><use href="#icon-pencil"/></svg><span>编辑</span>
             </button>
           </div>
           <button id="enlarge-exclusive" class="barcode-button" type="button" aria-label="放大专属码">
             <span id="exclusive-barcode-stage" class="barcode-paper"></span>
             <span id="exclusive-number" class="exclusive-number"></span>
-            <span class="enlarge-hint">点击可放大扫描<span class="swipe-hint"> · 左右滑动切换</span></span>
+            <span class="scan-label"><svg aria-hidden="true"><use href="#icon-scan"/></svg>全屏扫码</span>
           </button>
         </div>
 
         <div id="exclusive-empty" class="code-card exclusive-empty">
           <div class="empty-mini-icon"><svg><use href="#icon-scan"/></svg></div>
-          <h3>放入你的专属码</h3>
-          <p>输入微信「易递通」里的专属码，或直接导入条码截图，取件时一扫即出。</p>
+          <h3>暂无专属码</h3>
           <button id="empty-add-exclusive" class="primary-button" type="button">
-            <svg><use href="#icon-plus"/></svg><span>添加我的专属码</span>
+            <svg><use href="#icon-plus"/></svg><span>添加专属码</span>
           </button>
         </div>
 
-        <p class="ydt-desc">专属码：条形码、数字专属码可用于高拍仪签收。数字专属码可填写在收件地址中，快递员即可使用数字专属码派件。</p>
-
         <div class="ydt-help-wrap">
-          <button id="open-help" class="ydt-help-link" type="button">遇到问题，如何出站？</button>
+          <button id="open-help" class="ydt-help-link" type="button"><svg aria-hidden="true"><use href="#icon-help"/></svg>出站帮助</button>
         </div>
-
-        <p class="privacy-note"><svg><use href="#icon-lock"/></svg>无需登录，信息仅保存在本机</p>
       </section>
 
-      <section id="pickup-page" class="page" aria-labelledby="pickup-heading" hidden>
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">取件不翻聊天记录</p>
-            <h2 id="pickup-heading">我的取件码</h2>
-          </div>
-          <div class="pickup-head-actions">
-            <button id="open-smart-import" class="smart-import-pill" type="button" aria-label="智能导入取件码">
-              <svg><use href="#icon-sparkle"/></svg><span>智能导入</span>
-            </button>
-            <button id="add-code" class="icon-button add-button" type="button" aria-label="添加取件码"><svg><use href="#icon-plus"/></svg></button>
-          </div>
-        </div>
-
-        <div id="auto-import-bar" class="auto-import-bar" aria-label="快捷自动导入">
+      <section id="pickup-page" class="page" aria-labelledby="page-title" hidden>
+        <div id="auto-import-bar" class="auto-import-bar" role="group" aria-label="取件码操作">
+          <button id="open-smart-import" class="quick-import-chip" type="button">
+            <svg><use href="#icon-clipboard"/></svg><span>粘贴导入</span>
+          </button>
           <button id="quick-sms-btn" class="quick-import-chip" type="button">
             <svg><use href="#icon-sms"/></svg><span id="quick-sms-label">扫描短信</span>
           </button>
           <button id="quick-notify-btn" class="quick-import-chip" type="button">
-            <svg><use href="#icon-bell"/></svg><span id="quick-notify-label">通知抓取</span>
+            <svg><use href="#icon-bell"/></svg><span>通知</span><span id="quick-notify-label" class="quick-notify-status">关</span>
           </button>
-          <button id="quick-paste-btn" class="quick-import-chip" type="button">
-            <svg><use href="#icon-clipboard"/></svg><span>粘贴识别</span>
-          </button>
+          <button id="add-code" class="icon-button add-button" type="button" aria-label="添加取件码" title="添加取件码" hidden><svg><use href="#icon-plus"/></svg></button>
         </div>
 
         <div id="clipboard-banner" class="clipboard-banner" hidden role="region" aria-label="剪贴板取件码提示">
@@ -126,16 +109,9 @@
         </div>
 
         <div id="empty-state" class="empty-state">
-          <div class="empty-illustration">
-            <div class="empty-orbit orbit-one"></div><div class="empty-orbit orbit-two"></div>
-            <svg><use href="#icon-ticket"/></svg>
-            <span class="mini-box"><svg><use href="#icon-box"/></svg></span>
-          </div>
-          <h3>把取件码放在这里</h3>
-          <p>提前保存，取件时直接出示<br>不用再翻短信和聊天记录</p>
-          <div class="empty-actions">
-            <button id="empty-add-code" class="primary-button" type="button"><svg><use href="#icon-plus"/></svg>添加取件码</button>
-          </div>
+          <div class="empty-mini-icon" aria-hidden="true"><svg><use href="#icon-ticket"/></svg></div>
+          <h2>暂无待取件</h2>
+          <button id="empty-add-code" class="primary-button" type="button"><svg><use href="#icon-plus"/></svg>添加取件码</button>
         </div>
         <div id="pending-list-bar" class="pending-list-bar" hidden>
           <span id="pending-list-count">待取 0 件</span>
@@ -147,15 +123,13 @@
         <details id="history-section" class="history-section" hidden>
           <summary class="history-summary">
             <span id="history-summary-label">已取件记录 (0)</span>
-            <span class="history-summary-tip">展开 / 恢复</span>
+            <svg class="history-chevron" aria-hidden="true"><use href="#icon-chevron-right"/></svg>
           </summary>
           <div class="history-toolbar">
-            <span>已取件和已删除的旧短信码不再重复识别</span>
             <button id="clear-history-btn" class="text-action delete-action" type="button">清空记录</button>
           </div>
           <div id="history-list" class="history-list"></div>
         </details>
-        <p class="privacy-note"><svg><use href="#icon-lock"/></svg>数据仅保存在当前设备</p>
       </section>
     </main>
 
@@ -185,7 +159,6 @@
         <button id="choose-illustration" class="secondary-button small-button" type="button"><svg><use href="#icon-image"/></svg><span>从相册选择</span></button>
         <button id="reset-illustration" class="text-action" type="button">恢复默认</button>
       </div>
-      <p class="source-tip">图片仅保存在本机，自动居中裁切为固定横幅尺寸，不改变页面布局。</p>
     </div>
   </dialog>
 
@@ -198,25 +171,18 @@
       <h2 id="platform-drawer-title" class="sr-only">平台身份码</h2>
       <section id="platform-identity-section" class="platform-section" aria-labelledby="platform-identity-heading">
         <div class="platform-section-head">
-          <div class="platform-section-title">
-            <h3 id="platform-identity-heading">平台身份码</h3>
-            <span>驿站扫码出示 · 动态刷新</span>
-          </div>
+          <h3 id="platform-identity-heading">平台身份码</h3>
           <button type="button" class="platform-sort-tip" data-sort-platforms aria-controls="platform-identity-grid" aria-pressed="false">排序</button>
         </div>
         <div id="platform-identity-grid" class="platform-grid" data-platform-group="identity" aria-label="各平台身份码快捷跳转"></div>
       </section>
       <section id="platform-pickup-section" class="platform-section" aria-labelledby="platform-pickup-heading" hidden>
         <div class="platform-section-head">
-          <div class="platform-section-title">
-            <h3 id="platform-pickup-heading">平台实时取件</h3>
-            <span>直达待取包裹与订单物流</span>
-          </div>
+          <h3 id="platform-pickup-heading">平台实时取件</h3>
           <button type="button" class="platform-sort-tip" data-sort-platforms aria-controls="platform-pickup-grid" aria-pressed="false">排序</button>
         </div>
         <div id="platform-pickup-grid" class="platform-grid" data-platform-group="pickup" aria-label="各平台实时待取快捷跳转"></div>
       </section>
-      <p class="platform-drawer-foot">跳转官方应用查看实时信息 · 长按可排序</p>
     </div>
   </dialog>
 
@@ -231,7 +197,6 @@
       <div class="scan-rotator">
         <div id="fullscreen-barcode-stage" class="fullscreen-barcode-paper"></div>
         <strong id="fullscreen-number" class="fullscreen-number"></strong>
-        <span class="fullscreen-shrink-hint">点击可缩小</span>
       </div>
     </div>
     <div class="scan-footer">
@@ -244,7 +209,7 @@
   <dialog id="exclusive-dialog" class="edit-dialog">
     <form id="exclusive-form">
       <div class="dialog-header">
-        <h2 id="exclusive-dialog-title">放入我的专属码</h2>
+        <h2 id="exclusive-dialog-title">添加专属码</h2>
         <button class="icon-button close-dialog" type="button" aria-label="关闭"><svg><use href="#icon-close"/></svg></button>
       </div>
       <input id="exclusive-edit-id" type="hidden">
@@ -264,7 +229,7 @@
       <div class="barcode-source-section">
         <div class="barcode-source-header">
           <span>条码预览</span>
-          <span id="barcode-source-badge" class="source-badge">自动生成标准条码</span>
+          <span id="barcode-source-badge" class="source-badge">标准条码</span>
         </div>
         <div id="barcode-preview-box" class="barcode-preview-box"></div>
         <input id="barcode-file-input" type="file" accept="image/*" hidden>
@@ -274,7 +239,6 @@
           </button>
           <button id="clear-barcode-image" class="text-action" type="button" hidden>恢复自动条码</button>
         </div>
-        <p class="source-tip">输入专属码即自动生成高清 Code 128 条码；也可选择微信「易递通」截图自动裁出条码。</p>
       </div>
 
       <button class="primary-button save-code" type="submit"><svg><use href="#icon-check"/></svg>保存专属码</button>
@@ -287,14 +251,14 @@
   <dialog id="help-dialog" class="edit-dialog help-dialog">
     <div class="help-content">
       <div class="dialog-header">
-        <h2>遇到问题，如何出站？</h2>
+        <h2>出站帮助</h2>
         <button class="icon-button close-dialog" type="button" aria-label="关闭"><svg><use href="#icon-close"/></svg></button>
       </div>
       <ol class="help-steps">
-        <li><strong>获取自己的专属码</strong>：打开微信 → 进入「易递通」服务号 → 底部「快递服务」→「我的专属码」，把专属码填入本软件即可。</li>
-        <li><strong>高拍仪扫描技巧</strong>：点击条码进入全屏竖向放大模式，屏幕会自动调亮，对准高拍仪扫描区保持 10–15 厘米距离。</li>
-        <li><strong>多人切换使用</strong>：点击专属码旁的「添加专属码」可添加家人或朋友的专属码，点击标签或在条码上左右滑动即可切换。</li>
-        <li><strong>若驿站需实时动态身份码或微信原图</strong>：可点击左上角图标展开「平台身份码」，前往淘宝、拼多多或菜鸟出示动态码（部分菜鸟版本打开首页后点「取件码」即可）；易递通原图可在「编辑 / 换码」里导入条码截图。</li>
+        <li><strong>获取专属码</strong>：微信「易递通」→ 快递服务 → 我的专属码。数字专属码也可填入收件地址。</li>
+        <li><strong>高拍仪扫码</strong>：打开全屏扫码，与扫描区保持 10–15 厘米。点条码可退出全屏。</li>
+        <li><strong>切换专属码</strong>：点击标签，或在条码上左右滑动。</li>
+        <li><strong>需要动态身份码或原图</strong>：从左上角进入对应平台。易递通原图可在「编辑」中导入。</li>
       </ol>
       <button class="primary-button close-dialog" type="button">我知道了</button>
     </div>
@@ -326,18 +290,18 @@
   <dialog id="import-dialog" class="edit-dialog import-dialog" aria-labelledby="import-dialog-title">
     <div class="import-dialog-body">
       <div class="dialog-header">
-        <h2 id="import-dialog-title">智能识别导入</h2>
+        <h2 id="import-dialog-title">导入取件码</h2>
         <button class="icon-button close-dialog" type="button" aria-label="关闭"><svg><use href="#icon-close"/></svg></button>
       </div>
 
       <div class="import-tabs" role="tablist" aria-label="导入方式">
-        <button id="tab-import-paste" class="import-tab active" type="button" role="tab" aria-selected="true" data-import-tab="paste">文本 / 剪贴板</button>
-        <button id="tab-import-auto" class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="auto">短信 &amp; 通知自动抓</button>
+        <button id="tab-import-paste" class="import-tab active" type="button" role="tab" aria-selected="true" data-import-tab="paste">粘贴消息</button>
+        <button id="tab-import-auto" class="import-tab" type="button" role="tab" aria-selected="false" data-import-tab="auto">短信与通知</button>
       </div>
 
       <section id="import-panel-paste" class="import-panel" role="tabpanel" aria-labelledby="tab-import-paste">
-        <label class="import-label" for="import-text-input">粘贴快递短信或微信消息 <span>支持多条批量</span></label>
-        <textarea id="import-text-input" class="import-textarea" rows="4" placeholder="粘贴一条或多条快递短信、微信「易递通」/菜鸟/丰巢通知，自动提取取件码和驿站备注，自动过滤验证码…"></textarea>
+        <label class="sr-only" for="import-text-input">快递消息</label>
+        <textarea id="import-text-input" class="import-textarea" rows="4" placeholder="粘贴一条或多条快递消息"></textarea>
         <div class="import-toolbar">
           <div class="import-toolbar-btns">
             <button id="import-read-clipboard" class="secondary-button small-button" type="button">
@@ -345,12 +309,12 @@
             </button>
             <button id="import-clear-text" class="text-action" type="button">清空</button>
           </div>
-          <span id="import-parse-summary" class="import-parse-summary">粘贴后自动识别</span>
+          <span id="import-parse-summary" class="import-parse-summary" aria-live="polite"></span>
         </div>
 
         <div id="import-preview-list" class="import-preview-list" aria-live="polite"></div>
         <button id="import-confirm-btn" class="primary-button save-code" type="button" disabled>
-          <svg><use href="#icon-check"/></svg><span>导入选中的取件码</span>
+          <svg><use href="#icon-check"/></svg><span>导入取件码</span>
         </button>
       </section>
 
@@ -359,11 +323,10 @@
           <div class="auto-card-head">
             <div class="auto-card-title">
               <svg><use href="#icon-sms"/></svg>
-              <strong>短信增量扫描</strong>
+              <strong>短信扫描</strong>
             </div>
             <span id="sms-status-pill" class="status-pill">未授权</span>
           </div>
-          <p class="auto-card-desc">打开软件或手动点击时本地扫描收件箱快递短信，无需后台常驻，系统清理后台也不漏。</p>
           <div class="sms-days-row" id="sms-days-group" aria-label="扫描天数">
             <button type="button" class="day-chip" data-sms-days="1">今天</button>
             <button type="button" class="day-chip" data-sms-days="3">近3天</button>
@@ -382,18 +345,17 @@
             <span id="sms-baseline-text"></span>
             <button id="reset-sms-baseline-btn" class="text-action" type="button">重置</button>
           </div>
-          <p id="sms-last-result" class="auto-card-foot">本地正则解析，自动忽略验证码，已取件或已删除的旧码不再复活。</p>
+          <p id="sms-last-result" class="auto-card-foot" aria-live="polite"></p>
         </div>
 
         <div class="auto-card">
           <div class="auto-card-head">
             <div class="auto-card-title">
               <svg><use href="#icon-bell"/></svg>
-              <strong>通知栏自动抓取</strong>
+              <strong>通知导入</strong>
             </div>
             <span id="notify-status-pill" class="status-pill">未开启</span>
           </div>
-          <p class="auto-card-desc">自动抓取微信、支付宝、菜鸟、拼多多、淘宝、京东、顺丰、丰巢及短信取件通知，无需登录账号。</p>
           <label class="switch-row">
             <span>收到取件通知自动入库</span>
             <input id="notify-enabled-toggle" class="toggle-input" type="checkbox" checked>
@@ -402,7 +364,7 @@
             <button id="open-notify-settings-btn" class="primary-button small-primary" type="button">去开启通知使用权</button>
             <button id="open-app-settings-btn" class="secondary-button small-button" type="button">打开应用信息</button>
           </div>
-          <p id="notify-capture-summary" class="auto-card-foot">开启后通知一弹出即离线识别入库。</p>
+          <p id="notify-capture-summary" class="auto-card-foot" aria-live="polite"></p>
           <details class="oem-guide">
             <summary>首次开启通知使用权步骤</summary>
             <ol>
@@ -413,7 +375,7 @@
           </details>
         </div>
 
-        <p class="auto-privacy-foot"><svg><use href="#icon-lock"/></svg>纯本地离线解析 · 本软件无联网权限，绝不上传任何内容</p>
+        <p class="auto-privacy-foot"><svg><use href="#icon-lock"/></svg>取件信息仅保存在本机</p>
       </section>
     </div>
   </dialog>
