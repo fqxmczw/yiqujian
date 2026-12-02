@@ -86,6 +86,7 @@ test('PickupParser rejects OTP codes, bank alerts, and non-pickup logistics noti
   const nonPickup = [
     '【淘宝】验证码 849201，15分钟内有效，切勿泄露给他人',
     '【菜鸟】您的登录验证码为 392014，请勿向他人泄露',
+    '【驿小哥】您的登录验证码为838714，请勿向他人泄露',
     '【顺丰速运】您的登录动态密码为 582910，5分钟内有效',
     '【招商银行】您尾号8821的储蓄卡消费128.00元，余额9988.00元',
     '【顺丰速运】您的快件SF1234567890123已发出，快递员电话13912345678，预计11-25送达',
@@ -107,6 +108,20 @@ test('PickupParser parseRecords handles structured Android notification and SMS 
   assert.deepEqual(parsed.map(x => x.code), ['36-4-1029', '884721']);
   assert.equal(parsed[0].source, 'notification');
   assert.equal(parsed[1].source, 'sms');
+});
+
+test('PickupParser extracts the pickup code from 驿小哥 SMS and notifications with address numbers', () => {
+  const text = '您好，您的顺丰快递4172已到学府路88号校内16宿舍楼后面快递服务中心（人工货架），可凭S3-6-1849到店大学快递中心店提取。';
+  const records = [
+    { source: 'sms', body: `【驿小哥】${text}` },
+    { source: 'notification', app: '通知', title: '驿小哥', text }
+  ];
+  for (const record of records) {
+    const parsed = parser.parseRecordsDetailed([record]);
+    assert.deepEqual(parsed.arrivals.map(item => item.code), ['S3-6-1849'], record.source);
+    assert.equal(parsed.arrivals[0].source, record.source);
+    assert.deepEqual(parsed.completed, []);
+  }
 });
 
 test('PickupParser detects signed-off/picked-up messages and never imports them as pending', () => {
