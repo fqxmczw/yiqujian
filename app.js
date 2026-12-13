@@ -535,6 +535,7 @@
     const previousPageName = pages.exclusive.hidden ? 'pickup' : 'exclusive';
     if (platformDrawer.open) closePlatformDrawer();
     Object.entries(pages).forEach(([name, page]) => { page.hidden = name !== pageName; });
+    $('.bottom-nav').classList.toggle('on-pickup', pageName === 'pickup');
     navItems.forEach(item => {
       const active = item.dataset.page === pageName;
       item.classList.toggle('active', active);
@@ -547,17 +548,22 @@
     mainContent.scrollTop = 0;
     window.history.replaceState(null, '', pageName === 'pickup' ? '#pickup' : '#exclusive');
     if (previousPageName !== pageName) {
-      animateSlideIn(pages[pageName], pageName === 'pickup' ? 1 : -1, 28);
+      const direction = pageName === 'pickup' ? 1 : -1;
+      animateSlideIn(pages[pageName], direction, 32);
+      animateSlideIn($('#page-title'), direction, 10);
     }
   }
 
+  function motionEnabled() {
+    return typeof Element.prototype.animate === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   function animateSlideIn(element, direction, distance) {
-    if (!element || typeof element.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!direction || !motionEnabled()) return;
     element.animate([
-      { transform: `translateX(${direction * distance}px)`, offset: 0 },
-      { transform: `translateX(${direction * distance * 0.18}px)`, offset: 0.72 },
-      { transform: 'translateX(0)', offset: 1 }
-    ], { duration: 300, easing: 'cubic-bezier(.25, .8, .25, 1)' });
+      { transform: `translateX(${direction * distance}px)`, opacity: .55 },
+      { transform: 'translateX(0)', opacity: 1 }
+    ], { duration: 310, easing: 'cubic-bezier(.22, 1, .36, 1)' });
   }
 
   function pageFromHash() {
@@ -824,6 +830,13 @@
 
   function renderCodes() {
     const list = $('#code-list');
+    const animateChanges = !pages.pickup.hidden && motionEnabled();
+    const previousTops = new Map();
+    if (animateChanges) {
+      for (const group of list.children) {
+        previousTops.set(group.dataset.label, group.getBoundingClientRect().top);
+      }
+    }
     const expandedLabels = new Set([...list.querySelectorAll('.pickup-stack.is-expanded')].map(stack => stack.dataset.label));
     const groups = new Map();
     for (const item of codes) {
@@ -904,13 +917,35 @@
           </div>
         </section>`;
       }
-      return `<section class="pickup-group">
+      return `<section class="pickup-group" data-label="${escapeHTML(label)}">
         <div class="pickup-group-header">${header}</div>
         ${items.map(renderItem).join('')}
       </section>`;
     }).join('');
     renderHistory();
     syncClipboardBannerVisibility();
+    if (animateChanges) animateGroupChanges(list, previousTops);
+  }
+
+  function animateGroupChanges(list, previousTops) {
+    // Measure before starting any animations so reads don't trigger repeated layout.
+    const positions = Array.from(list.children, group => group.getBoundingClientRect());
+    positions.forEach(({ top, bottom }, index) => {
+      if (top > window.innerHeight || bottom < 0) return;
+      const group = list.children[index];
+      const previousTop = previousTops.get(group.dataset.label);
+      if (previousTop === undefined) {
+        group.classList.add('is-new');
+        return;
+      }
+      const delta = previousTop - top;
+      if (delta && Math.abs(delta) < window.innerHeight) {
+        group.animate([
+          { transform: `translateY(${delta}px)` },
+          { transform: 'translateY(0)' }
+        ], { duration: 270, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+      }
+    });
   }
 
   function renderHistory() {
@@ -948,7 +983,7 @@
     showToast('已标为已取件，旧短信不再重复识别');
   }
 
-  async function copyText(text, message = '取件码已复制') {
+  async function copyText(text, message, button) {
     try {
       if (window.AndroidApp) window.AndroidApp.copyText(text);
       else if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
@@ -963,6 +998,11 @@
         if (!copied) throw new Error('Copy failed');
       }
       showToast(message);
+      if (button) {
+        button.classList.add('is-copied');
+        clearTimeout(button.copyTimer);
+        button.copyTimer = setTimeout(() => button.classList.remove('is-copied'), 1300);
+      }
     } catch {
       showToast(`请手动复制：${text}`, false);
     }
@@ -1216,7 +1256,7 @@
     if (!button) return;
     const item = codes.find(code => code.id === button.dataset.id);
     if (!item) return;
-    if (button.dataset.action === 'copy') copyText(item.code);
+    if (button.dataset.action === 'copy') copyText(item.code, '取件码已复制', button);
     if (button.dataset.action === 'edit') openEditor(item);
     if (button.dataset.action === 'picked') markCodePicked(item.id);
     if (button.dataset.action === 'delete') {
