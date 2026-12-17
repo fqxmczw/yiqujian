@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'express-pickup-';
-const CACHE_NAME = `${CACHE_PREFIX}v35`;
+const CACHE_NAME = `${CACHE_PREFIX}v36`;
 const APP_FILES = ['./', './index.html', './styles.css', './barcode.js', './parser.js', './app.js', './manifest.webmanifest', './assets/pickup-lockers.png', './assets/app-icon.svg', './assets/app-icon.png', './assets/app-icon-512.png'];
 
 self.addEventListener('install', event => {

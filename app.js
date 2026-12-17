@@ -885,7 +885,15 @@
         const expanded = expandedLabels.has(label);
         const bodyId = `pickup-stack-body-${index}`;
         const remaining = items.slice(1);
-        const layerSpacing = Math.min(6, 60 / remaining.length);
+        const peekHeights = remaining.map((_, rowIndex) => {
+          if (remaining.length === 1) return 62;
+          if (remaining.length === 2) return 58;
+          if (remaining.length === 3) return 54;
+          if (remaining.length === 4) return 48;
+          if (rowIndex < 4) return 46;
+          return Math.min(8, 36 / (remaining.length - 4));
+        });
+        const stackDepth = peekHeights.reduce((total, height) => total + height, 0);
         const lastRowIndex = remaining.length - 1;
         const stepDelay = lastRowIndex > 0 ? Math.min(55, 280 / lastRowIndex) : 0;
         const lastDelay = stepDelay * lastRowIndex;
@@ -894,13 +902,17 @@
         remaining.forEach((item, rowIndex) => {
           const forwardDelay = rowIndex * stepDelay;
           const delays = `--open-delay:${forwardDelay}ms;--close-delay:${lastDelay - forwardDelay}ms`;
-          const inset = Math.min(26, 8 + 6 * rowIndex);
-          const bottom = (lastRowIndex - rowIndex) * layerSpacing;
-          layers.push(`<span class="pickup-stack-layer" style="${delays};--layer-inset:${inset}px;--layer-bottom:${bottom}px"></span>`);
+          const inset = Math.min(12, 3 * (rowIndex + 1));
+          const bottom = peekHeights.slice(rowIndex + 1).reduce((total, height) => total + height, 0);
+          const source = sourceLabels[item.source] || '';
+          const sourceTag = source ? `<span class="pickup-stack-peek-source">${escapeHTML(source)}</span>` : '';
+          const date = Number.isFinite(item.createdAt) ? dateFormat.format(item.createdAt) : '';
+          const compact = rowIndex >= 4 ? ' is-compact' : '';
+          layers.push(`<span class="pickup-stack-layer${compact}" style="${delays};--layer-inset:${inset}px;--layer-bottom:${bottom}px;--peek-height:${peekHeights[rowIndex]}px;--layer-order:${remaining.length - rowIndex}"><span class="pickup-stack-peek"><span class="pickup-stack-peek-code"><span class="pickup-stack-peek-dot" aria-hidden="true"></span><span class="pickup-stack-peek-code-value">${escapeHTML(item.code)}</span></span><span class="pickup-stack-peek-meta">${sourceTag}<time class="pickup-stack-peek-date">${escapeHTML(date)}</time></span></span></span>`);
           rows.push(`<div class="pickup-stack-row" style="${delays}"><div class="pickup-stack-row-clip">${renderItem(item)}</div></div>`);
         });
-        return `<section class="pickup-group pickup-stack${expanded ? ' is-expanded' : ''}" data-label="${escapeHTML(label)}" style="--stack-depth:${remaining.length * layerSpacing}px;--stack-last-delay:${lastDelay}ms">
-          <div class="pickup-stack-layers" aria-hidden="true">${layers.reverse().join('')}</div>
+        return `<section class="pickup-group pickup-stack${expanded ? ' is-expanded' : ''}" data-label="${escapeHTML(label)}" style="--stack-depth:${stackDepth}px;--stack-last-delay:${lastDelay}ms">
+          <div class="pickup-stack-layers" aria-hidden="true">${layers.join('')}</div>
           <div class="pickup-stack-surface">
             <div class="pickup-stack-front">
               <button class="pickup-stack-toggle" type="button" aria-expanded="${expanded}" aria-controls="${bodyId}">
@@ -1246,7 +1258,9 @@
 
   $('#code-list').addEventListener('click', event => {
     const button = event.target.closest('button[data-action]');
-    const toggle = !button && event.target.closest('.pickup-stack-front')?.querySelector('.pickup-stack-toggle');
+    const stackLayer = !button && event.target.closest('.pickup-stack-layer');
+    const toggle = !button && (stackLayer || event.target.closest('.pickup-stack-front'))
+      ?.closest('.pickup-stack')?.querySelector('.pickup-stack-toggle');
     if (toggle) {
       const expanded = toggle.closest('.pickup-stack').classList.toggle('is-expanded');
       toggle.setAttribute('aria-expanded', String(expanded));

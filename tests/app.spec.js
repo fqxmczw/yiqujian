@@ -281,6 +281,10 @@ test('opens stacked pickup cards from the front card and preserves the open grou
   const toggle = group.locator('.pickup-stack-toggle');
   const frontCard = group.locator('.pickup-stack-front .pickup-card');
   await expect(group.locator('.pickup-stack-layer')).toHaveCount(3);
+  await expect(group).toHaveCSS('--stack-depth', '162px');
+  await expect(group.locator('.pickup-stack-layer').first()).toHaveCSS('height', '88px');
+  await expect(group.locator('.pickup-stack-peek-code')).toHaveText(['G9-1', 'G9-2', 'G9-3']);
+  await expect(group.locator('.pickup-stack-layers .pickup-code')).toHaveCount(0);
   await expect(group.locator('.pickup-code:visible')).toHaveText(['Q9-29']);
   await group.evaluate(element => {
     const animations = [...element.getAnimations(), ...element.closest('.page').getAnimations()];
@@ -288,6 +292,18 @@ test('opens stacked pickup cards from the front card and preserves the open grou
   });
   const frontPosition = await frontCard.boundingBox();
   await frontCard.locator('.pickup-code').click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(group.locator('.pickup-stack-surface .pickup-card:visible')).toHaveCount(4);
+  await expect(group.locator('.pickup-code:visible')).toHaveText(['Q9-29', 'G9-1', 'G9-2', 'G9-3']);
+  expect(await frontCard.boundingBox()).toEqual(frontPosition);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(group.locator('.pickup-code:visible')).toHaveText(['Q9-29']);
+  expect(await frontCard.boundingBox()).toEqual(frontPosition);
+
+  const peek = group.locator('.pickup-stack-layer').last();
+  const peekBox = await peek.boundingBox();
+  await peek.click({ position: { x: peekBox.width / 2, y: peekBox.height - 12 } });
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(group.locator('.pickup-stack-surface .pickup-card:visible')).toHaveCount(4);
   await expect(group.locator('.pickup-code:visible')).toHaveText(['Q9-29', 'G9-1', 'G9-2', 'G9-3']);
@@ -312,6 +328,48 @@ test('opens stacked pickup cards from the front card and preserves the open grou
   await expect(toggle).toHaveCount(0);
   await expect(group.locator('.pickup-stack-layer')).toHaveCount(0);
   await expect(group.locator('.pickup-code:visible')).toHaveText(['Q9-29']);
+});
+
+test('caps deep pickup stacks and truncates peek codes on narrow screens', async ({ page }) => {
+  const longCode = 'A123456789012345678901234567890';
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(code => {
+    const entries = ['FRONT-1', code, 'G9-3', 'G9-4', 'G9-5', 'G9-6', 'G9-7'];
+    localStorage.setItem('pickupCodes.v1', JSON.stringify(entries.map((value, index) => ({
+      id: `stack-${index}`, code: value, label: '北门驿站', source: 'sms', createdAt: new Date(2026, 11, 17, 12).getTime()
+    }))));
+  }, longCode);
+  await page.goto('/#pickup');
+  const stack = page.locator('.pickup-stack');
+  await expect(stack.locator('.pickup-stack-layer')).toHaveCount(6);
+  await expect(stack.locator('.pickup-stack-layer.is-compact')).toHaveCount(2);
+  const compactPeekDisplay = await stack.locator('.pickup-stack-layer.is-compact .pickup-stack-peek').evaluateAll(peeks => peeks.map(peek => getComputedStyle(peek).display));
+  expect(compactPeekDisplay).toEqual(['none', 'none']);
+  const heights = await stack.locator('.pickup-stack-layer').evaluateAll(layers => layers.map(layer => layer.style.getPropertyValue('--peek-height')));
+  expect(heights).toEqual(['46px', '46px', '46px', '46px', '8px', '8px']);
+  const depth = await stack.evaluate(element => Number.parseFloat(getComputedStyle(element).getPropertyValue('--stack-depth')));
+  expect(depth).toBe(200);
+  expect(depth).toBeLessThanOrEqual(220);
+  await expect(stack).toHaveCSS('--stack-scale', '.82');
+  await expect(stack.locator('.pickup-stack-peek-code-value').first()).toHaveText(longCode);
+  await expect(stack.locator('.pickup-stack-peek-code-value').first()).toHaveCSS('text-overflow', 'ellipsis');
+  await expect(stack.locator('.pickup-stack-peek-date').first()).toHaveText('12/17');
+  await expect(stack.locator('.pickup-stack-peek-date').first()).toHaveCSS('flex-shrink', '0');
+  expect(await stack.locator('.pickup-stack-peek-code-value').first().evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(320);
+});
+
+test('uses a 62px peek for a two-item pickup stack', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('pickupCodes.v1', JSON.stringify(['A1', 'B2'].map((code, index) => ({
+      id: code, code, label: '北门驿站', createdAt: Date.now()
+    }))));
+  });
+  await page.goto('/#pickup');
+  const stack = page.locator('.pickup-stack');
+  await expect(stack.locator('.pickup-stack-layer')).toHaveCount(1);
+  await expect(stack.locator('.pickup-stack-layer')).toHaveCSS('height', '96px');
+  await expect(stack).toHaveCSS('--stack-depth', '62px');
 });
 
 test('escapes stored labels, fits small phones, and works offline', async ({ page, context }) => {
