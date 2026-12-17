@@ -291,10 +291,13 @@ test('opens stacked pickup cards from the front card and preserves the open grou
     return Promise.all(animations.map(animation => animation.finished));
   });
   const frontPosition = await frontCard.boundingBox();
+  const deckHeight = (await group.locator('.pickup-stack-deck').boundingBox()).height;
   await frontCard.locator('.pickup-code').click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(group.locator('.pickup-stack-surface .pickup-card:visible')).toHaveCount(4);
   await expect(group.locator('.pickup-code:visible')).toHaveText(['Q9-29', 'G9-1', 'G9-2', 'G9-3']);
+  await expect(group.locator('.pickup-stack-row .pickup-card').first()).toHaveCSS('border-radius', '22px');
+  expect((await group.locator('.pickup-stack-deck').boundingBox()).height).toBeCloseTo(deckHeight, 1);
   expect(await frontCard.boundingBox()).toEqual(frontPosition);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');

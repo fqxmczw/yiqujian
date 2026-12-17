@@ -895,33 +895,37 @@
         });
         const stackDepth = peekHeights.reduce((total, height) => total + height, 0);
         const lastRowIndex = remaining.length - 1;
-        const stepDelay = lastRowIndex > 0 ? Math.min(55, 280 / lastRowIndex) : 0;
+        const stepDelay = lastRowIndex > 0 ? Math.min(55, 260 / lastRowIndex) : 0;
         const lastDelay = stepDelay * lastRowIndex;
         const layers = [];
         const rows = [];
+        let cumulativeDrop = 0;
         remaining.forEach((item, rowIndex) => {
           const forwardDelay = rowIndex * stepDelay;
           const delays = `--open-delay:${forwardDelay}ms;--close-delay:${lastDelay - forwardDelay}ms`;
           const inset = Math.min(12, 3 * (rowIndex + 1));
-          const bottom = peekHeights.slice(rowIndex + 1).reduce((total, height) => total + height, 0);
+          const layerOrder = remaining.length - rowIndex;
+          cumulativeDrop += peekHeights[rowIndex];
           const source = sourceLabels[item.source] || '';
           const sourceTag = source ? `<span class="pickup-stack-peek-source">${escapeHTML(source)}</span>` : '';
           const date = Number.isFinite(item.createdAt) ? dateFormat.format(item.createdAt) : '';
           const compact = rowIndex >= 4 ? ' is-compact' : '';
-          layers.push(`<span class="pickup-stack-layer${compact}" style="${delays};--layer-inset:${inset}px;--layer-bottom:${bottom}px;--peek-height:${peekHeights[rowIndex]}px;--layer-order:${remaining.length - rowIndex}"><span class="pickup-stack-peek"><span class="pickup-stack-peek-code"><span class="pickup-stack-peek-dot" aria-hidden="true"></span><span class="pickup-stack-peek-code-value">${escapeHTML(item.code)}</span></span><span class="pickup-stack-peek-meta">${sourceTag}<time class="pickup-stack-peek-date">${escapeHTML(date)}</time></span></span></span>`);
-          rows.push(`<div class="pickup-stack-row" style="${delays}"><div class="pickup-stack-row-clip">${renderItem(item)}</div></div>`);
+          layers.push(`<span class="pickup-stack-layer${compact}" style="${delays};--layer-inset:${inset}px;--layer-drop:${cumulativeDrop}px;--peek-height:${peekHeights[rowIndex]}px;--layer-order:${layerOrder}"><span class="pickup-stack-peek"><span class="pickup-stack-peek-code"><span class="pickup-stack-peek-dot" aria-hidden="true"></span><span class="pickup-stack-peek-code-value">${escapeHTML(item.code)}</span></span><span class="pickup-stack-peek-meta">${sourceTag}<time class="pickup-stack-peek-date">${escapeHTML(date)}</time></span></span></span>`);
+          rows.push(`<div class="pickup-stack-row" style="${delays};--layer-order:${layerOrder}"><div class="pickup-stack-row-clip">${renderItem(item)}</div></div>`);
         });
         return `<section class="pickup-group pickup-stack${expanded ? ' is-expanded' : ''}" data-label="${escapeHTML(label)}" style="--stack-depth:${stackDepth}px;--stack-last-delay:${lastDelay}ms">
-          <div class="pickup-stack-layers" aria-hidden="true">${layers.join('')}</div>
           <div class="pickup-stack-surface">
-            <div class="pickup-stack-front">
-              <button class="pickup-stack-toggle" type="button" aria-expanded="${expanded}" aria-controls="${bodyId}">
-                <span class="pickup-group-header">
-                  ${header}
-                  <svg class="pickup-stack-chevron" aria-hidden="true"><use href="#icon-chevron-right"/></svg>
-                </span>
-              </button>
-              ${renderItem(items[0])}
+            <div class="pickup-stack-deck">
+              <div class="pickup-stack-layers" aria-hidden="true">${layers.join('')}</div>
+              <div class="pickup-stack-front">
+                <button class="pickup-stack-toggle" type="button" aria-expanded="${expanded}" aria-controls="${bodyId}">
+                  <span class="pickup-group-header">
+                    ${header}
+                    <svg class="pickup-stack-chevron" aria-hidden="true"><use href="#icon-chevron-right"/></svg>
+                  </span>
+                </button>
+                ${renderItem(items[0])}
+              </div>
             </div>
             <div class="pickup-stack-body" id="${bodyId}"${expanded ? '' : ' inert'}>
               ${rows.join('')}
