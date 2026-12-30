@@ -1,15 +1,24 @@
-node_modules/
-test-results/
-playwright-report/
-__pycache__/
-.android-sdk/
-.jdk/
+# Gradle & Android
 .gradle/
-.tools/
-.codex-attachments/
-android/assets/
-android/build/
-android/*.keystore
+.kotlin/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+
+# Keystores & build outputs
 *.keystore
 *.jks
 dist/
+*.apk
+*.aab
+
+# Local SDK/JDK & misc
+.android-sdk/
+.jdk/
+.tools/
+.codex-attachments/
+__pycache__/
+node_modules/

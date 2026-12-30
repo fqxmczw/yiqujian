@@ -1,5 +1,29 @@
 # 更新日志
 
+## v2.0.0（2026-12-30）
+
+本版本将「易取件」由 WebView 套壳整体重构为纯原生 **Kotlin + Jetpack Compose + [Miuix](https://github.com/compose-miuix-ui/miuix)** Android 应用（`versionCode: 37`），采用 HyperOS 设计语言与组件体系，并**完整保留原有全部离线功能与零联网权限**。
+
+### 原生架构与 Miuix 界面重构
+
+- 全面移除旧版 WebView 与 HTML/CSS/JS 前端，改用原生 Jetpack Compose 与 Miuix 组件（`MiuixTheme`、`Scaffold`、`SmallTopAppBar`、`NavigationBar`、`Card`、`Button`、`TextField`、`TabRow`、`Checkbox`、`SwitchPreference`、`OverlayBottomSheet`、`OverlayDialog`、`SnackbarHost`）重构全部界面与交互。
+- 支持系统浅色/深色模式自动切换，基于品牌绿 `#07C160` 通过 `ThemeController` 生成统一的 Monet 动态色彩体系，并适配 Android 全面屏边到边（Edge-to-Edge）显示。
+- 图标全面切换为 `miuix-icons-symbol` 可变符号图标，底栏「取件码」页签使用原生 `Badge` 实时显示待取数量。
+
+### 核心能力完整保留与优化
+
+- **专属码**：原生 Canvas 绘制高清 ISO/IEC 15417 **Code 128B** 条形码；保留微信条码截图自动裁切、最多 20 个多人多码管理、左右滑动与排序切换、顶部自定义插图裁剪/隐藏及全屏扫码自动增亮与横竖屏旋转切换。
+- **取件码**：完整移植离线解析与去噪引擎（`PickupParser`）、35 天旧码防复活与签收自动核销状态引擎（`PickupStateEngine`）；保留手动添加、批量粘贴识别预览、剪贴板自动提示、系统文本分享导入、同驿站可折叠分组卡片、全部标为已取与已取记录一键恢复。
+- **自动抓取与隐私**：保留 `NotificationListenerService` 通知监听、按需授权 `READ_SMS` 增量短信扫描（`1 / 3 / 7 / 14` 天窗口与「只认此后新短信」截断线）以及 3 个平台身份码 + 8 个平台实时取件快捷跳转与排序；`AndroidManifest.xml` 依然零 `INTERNET` 权限。
+- **升级与构建**：沿用包名 `com.express.pickup` 与 `PickupNotificationService` 组件路径，同签名覆盖安装可保留通知使用权与自动导入配置；同步升级为 Gradle 构建与 GitHub Actions 自动化测试发版流水线，Release 包开启 R8 混淆与资源压缩（约 1.82 MB）。
+
+### 验证
+
+- JVM 单元测试 12 项全部通过（`Code128EncoderTest`、`PickupParserTest`、`PickupStateEngineTest`）。
+- Release 构建与 `lintVitalRelease` 全部通过，已校验合并清单不包含 `android.permission.INTERNET`。
+
+---
+
 ## v1.4.28（2026-12-17）
 
 ### 叠卡弹出动画重做

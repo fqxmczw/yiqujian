@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">易取件</string>
+    <string name="notification_service_label">取件码自动识别</string>
+</resources>
