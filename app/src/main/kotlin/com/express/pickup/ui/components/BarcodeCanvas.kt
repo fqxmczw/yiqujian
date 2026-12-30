@@ -5,7 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,7 @@ fun ExclusiveBarcodeStage(
     modifier: Modifier = Modifier,
     barHeight: Dp = 96.dp,
     quietModules: Int = 10,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
 ) {
     val customBitmap = remember(imagePath) {
         if (imagePath.isNotBlank() && File(imagePath).exists()) {
@@ -49,19 +51,27 @@ fun ExclusiveBarcodeStage(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(Color.White)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .padding(contentPadding),
         contentAlignment = Alignment.Center,
     ) {
         when {
             customBitmap != null -> {
-                Image(
-                    bitmap = customBitmap,
-                    contentDescription = "专属码 $code 条码图",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(barHeight),
-                    contentScale = ContentScale.Fit,
-                )
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val ratio = (customBitmap.width.toFloat() / customBitmap.height.toFloat().coerceAtLeast(1f))
+                        .coerceIn(0.4f, 10f)
+                    val targetHeight = (maxWidth / ratio).coerceIn(64.dp, barHeight)
+                    Image(
+                        bitmap = customBitmap,
+                        contentDescription = "专属码 $code 条码图",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(targetHeight),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
             }
 
             Code128Encoder.isValidCode128B(code) -> {

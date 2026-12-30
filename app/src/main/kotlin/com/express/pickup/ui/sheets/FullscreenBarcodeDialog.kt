@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -93,11 +94,13 @@ fun FullscreenBarcodeDialog(
                 .fillMaxSize()
                 .background(Color.White)
                 .safeDrawingPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -141,6 +144,7 @@ fun FullscreenBarcodeDialog(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -148,10 +152,19 @@ fun FullscreenBarcodeDialog(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                val stageWidth = if (rotated) (maxHeight * 0.86f).coerceAtMost(560.dp) else maxWidth
+                val stageWidth = if (rotated) {
+                    (maxHeight * 0.92f).coerceAtLeast(280.dp)
+                } else {
+                    maxWidth
+                }
+                val barHeight = if (rotated) {
+                    (maxWidth - 76.dp).coerceIn(170.dp, 280.dp)
+                } else {
+                    (maxHeight * 0.40f).coerceIn(152.dp, 240.dp)
+                }
                 Column(
                     modifier = Modifier
-                        .width(stageWidth)
+                        .requiredWidth(stageWidth)
                         .rotate(if (rotated) 90f else 0f),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
@@ -159,17 +172,19 @@ fun FullscreenBarcodeDialog(
                     ExclusiveBarcodeStage(
                         code = item.code,
                         imagePath = item.imagePath,
-                        barHeight = if (rotated) 148.dp else 132.dp,
+                        barHeight = barHeight,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
                     )
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         text = item.code,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        fontSize = if (item.code.length > 10) 24.sp else 32.sp,
+                        fontSize = if (item.code.length > 10) 26.sp else 34.sp,
                         letterSpacing = if (item.code.length > 10) 1.5.sp else 3.sp,
                         color = Color(0xFF111111),
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
                     )
                 }
             }
