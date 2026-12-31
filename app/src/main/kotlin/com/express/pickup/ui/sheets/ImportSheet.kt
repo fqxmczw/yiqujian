@@ -87,6 +87,7 @@ fun ImportSheet(
     onSetSmsIgnoreNow: () -> Unit,
     onClearSmsIgnore: () -> Unit,
     onSetNotifyEnabled: (Boolean) -> Unit,
+    onSyncNotificationsNow: () -> Unit,
     onOpenNotifySettings: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onDismiss: () -> Unit,
@@ -144,6 +145,7 @@ fun ImportSheet(
                     onSetSmsIgnoreNow = onSetSmsIgnoreNow,
                     onClearSmsIgnore = onClearSmsIgnore,
                     onSetNotifyEnabled = onSetNotifyEnabled,
+                    onSyncNotificationsNow = onSyncNotificationsNow,
                     onOpenNotifySettings = onOpenNotifySettings,
                     onOpenAppSettings = onOpenAppSettings,
                 )
@@ -361,6 +363,7 @@ private fun AutoImportPanel(
     onSetSmsIgnoreNow: () -> Unit,
     onClearSmsIgnore: () -> Unit,
     onSetNotifyEnabled: (Boolean) -> Unit,
+    onSyncNotificationsNow: () -> Unit,
     onOpenNotifySettings: () -> Unit,
     onOpenAppSettings: () -> Unit,
 ) {
@@ -368,7 +371,8 @@ private fun AutoImportPanel(
 
     val smsReady = autoStatus.hasSmsPermission
     val notifyGranted = autoStatus.hasNotificationAccess
-    val notifyActive = notifyGranted && autoStatus.notifyEnabled
+    val notifyEnabled = notifyGranted && autoStatus.notifyEnabled
+    val notifyConnected = notifyEnabled && autoStatus.isNotifyConnected
     val daysLabel = if (autoStatus.smsScanDays == 1) "今天" else "近 ${autoStatus.smsScanDays} 天"
 
     Card(
@@ -513,12 +517,13 @@ private fun AutoImportPanel(
             }
             StatusPill(
                 text = when {
-                    notifyActive -> "监听中"
+                    notifyConnected -> "监听中"
+                    notifyEnabled -> "待连接"
                     notifyGranted -> "已暂停"
                     else -> "未开启"
                 },
-                active = notifyActive,
-                warn = notifyGranted && !notifyActive,
+                active = notifyConnected,
+                warn = notifyGranted && !notifyConnected,
             )
         }
 
@@ -535,21 +540,46 @@ private fun AutoImportPanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TextButton(
-                text = if (notifyGranted) "管理通知使用权" else "去开启通知使用权",
-                onClick = onOpenNotifySettings,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                minHeight = 40.dp,
-                insideMargin = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
-                modifier = Modifier.weight(1.2f),
-            )
-            TextButton(
-                text = "打开应用信息",
-                onClick = onOpenAppSettings,
-                minHeight = 40.dp,
-                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
-                modifier = Modifier.weight(1f),
-            )
+            if (notifyGranted) {
+                TextButton(
+                    text = if (notifyConnected) "同步通知栏" else "唤醒并同步",
+                    onClick = onSyncNotificationsNow,
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    minHeight = 40.dp,
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+                    modifier = Modifier.weight(1.1f),
+                )
+                TextButton(
+                    text = "管理权限",
+                    onClick = onOpenNotifySettings,
+                    minHeight = 40.dp,
+                    insideMargin = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
+                    modifier = Modifier.weight(0.9f),
+                )
+                TextButton(
+                    text = "应用信息",
+                    onClick = onOpenAppSettings,
+                    minHeight = 40.dp,
+                    insideMargin = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
+                    modifier = Modifier.weight(0.9f),
+                )
+            } else {
+                TextButton(
+                    text = "去开启通知使用权",
+                    onClick = onOpenNotifySettings,
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    minHeight = 40.dp,
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+                    modifier = Modifier.weight(1.2f),
+                )
+                TextButton(
+                    text = "打开应用信息",
+                    onClick = onOpenAppSettings,
+                    minHeight = 40.dp,
+                    insideMargin = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
 
         if (notifyGranted && autoStatus.notifyCapturedCount > 0) {
@@ -602,6 +632,11 @@ private fun AutoImportPanel(
                 )
                 Text(
                     text = "3. 在微信「设置 → 消息通知」确认开启「通知显示消息详情」，且易递通等服务号未设为免打扰。",
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Text(
+                    text = "4. ColorOS / 一加 / OPPO 机型建议在「应用信息 → 耗电管理」开启「允许完全后台行为 / 允许自启动」；覆盖升级后若显示「待连接」，点上方「唤醒并同步」或重新开关一次通知使用权即可。",
                     style = MiuixTheme.textStyles.footnote2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )

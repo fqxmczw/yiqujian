@@ -69,19 +69,19 @@ object PickupParser {
     )
 
     private val EXPLICIT_RE = Regex(
-        """(?:取件码|提货码|取货码|开箱码|取件密码|提货密码|取货密码|提件码|自提码|货架号|凭码)\s*(?:为|是|[:：])?\s*([A-Za-z0-9][A-Za-z0-9\-]*(?:(?:\s*[、,，/&＆和及]\s*|\s+)[A-Za-z0-9][A-Za-z0-9\-]*)*)""",
+        """(?:取件码|提货码|取货码|开箱码|取件密码|提货密码|取货密码|提件码|自提码|货架号|凭码)\s*(?:为|是|[:：])?\s*[\(\[【「《"']?\s*([A-Za-z0-9][A-Za-z0-9\-*]*(?:(?:\s*[\)\]】」》"']?\s*[、,，/&＆和及]\s*[\(\[【「《"']?\s*|\s+)[A-Za-z0-9][A-Za-z0-9\-*]*)*)""",
     )
     private val PING_RE = Regex(
-        """凭\s*([A-Za-z0-9]{1,5}(?:-[A-Za-z0-9]{1,6}){1,3}|[A-Za-z]?\d{4,8})\s*(?:到|去|至|领取|取件|取货|自取|在|扫码|开箱|可)""",
+        """凭\s*[\(\[【「《"']?\s*([A-Za-z0-9]{1,5}(?:-[A-Za-z0-9]{1,6}){1,3}|[A-Za-z]?\d{4,8})\s*[\)\]】」》"']?\s*(?:到|去|至|领取|取件|取货|自取|在|扫码|开箱|可)""",
     )
     private val HYPHEN_RE = Regex(
-        """(?:^|[^A-Za-z0-9-])([A-Za-z]?\d{1,4}-[A-Za-z0-9]{1,5}(?:-[A-Za-z0-9]{1,6})?)(?=$|[^A-Za-z0-9-])""",
+        """(?:^|[^A-Za-z0-9-*])([A-Za-z]{0,3}\d{1,4}-[A-Za-z0-9]{1,5}(?:-[A-Za-z0-9]{1,6})?)(?=$|[^A-Za-z0-9-*])""",
     )
     private val FALLBACK_CONTEXT_RE = Regex(
         """(?:快递柜|智能柜|丰巢|蜂巢|驿站|菜鸟|兔喜|易递通|妈妈驿站|熊猫快收|已入柜|已到站|已存放)""",
     )
     private val FALLBACK_RE = Regex(
-        """(?:编号|编码|密码|码)\s*(?:为|是|[:：])?\s*([A-Za-z]?\d{4,8})""",
+        """(?:编号|编码|密码|码)\s*(?:为|是|[:：])?\s*[\(\[【「《"']?\s*([A-Za-z]{0,3}\d{4,8})""",
     )
     private val FIELD_PLACE_RE = Regex(
         """(?:驿站名称|取件地点|取件地址|自提点|代收点|存放地点|柜机地址|收货点|站点)\s*[:：]\s*([^\n，。,;；]{2,20})""",
@@ -97,7 +97,7 @@ object PickupParser {
     private val CANDIDATE_SHAPE_RE = Regex("""^[A-Z0-9][A-Z0-9\- ]*[A-Z0-9]$""")
     private val DIGITS_ONLY_RE = Regex("""^\d+$""")
     private val YEAR_ONLY_RE = Regex("""^20\d{2}$""")
-    private val GROUP_SPLIT_RE = Regex("""\s*[、,，/&＆和及]\s*""")
+    private val GROUP_SPLIT_RE = Regex("""\s*[\)\]】」》"']?\s*[、,，/&＆和及]\s*[\(\[【「《"']?\s*""")
     private val LETTER_SPACE_DIGITS_RE = Regex("""^[A-Za-z]\s+\d{2,6}$""")
     private val SINGLE_LETTER_RE = Regex("""^[A-Za-z]$""")
     private val DIGITS_2_6_RE = Regex("""^\d{2,6}$""")
@@ -105,7 +105,7 @@ object PickupParser {
     private val CLEAN_PREFIX_RE = Regex(
         """^(?:已到达|已到|到达|已存放在|存放在|已存放至|存放至|已存入|存入|已放入|放入|已放至|放至|放于|已放在|放在|已投递至|投递至|已投递到|投递到|请到|到|至|在|前往)\s*""",
     )
-    private val CLEAN_SUFFIX_RE = Regex("""(?:领取|取件|自取|签收|取货|包裹|快件|快递).*$""")
+    private val CLEAN_SUFFIX_RE = Regex("""(?:领取|取件|自取|签收|取货|包裹|快件|快递(?!(?:柜|超市|驿站|点|站))).*$""")
     private val CLEAN_PUNCT_TAIL_RE = Regex("""[，。,.；;！!？?（(].*$""")
     private val BRACKET_SPLIT_RE = Regex("""(?=(?:^|\n)\s*[【\[])""")
     private val BRACKET_OPEN_RE = Regex("""[【\[]""")
@@ -136,6 +136,7 @@ object PickupParser {
         normalizePickupCode(code).replace(MULTI_SPACE_RE, "").lowercase()
 
     fun isValidCandidateCode(raw: String?, beforeText: String?): Boolean {
+        if (raw.orEmpty().contains('*') || raw.orEmpty().contains('＊')) return false
         val code = normalizePickupCode(raw)
         if (code.length !in 3..20) return false
         if (!DIGIT_RE.containsMatchIn(code)) return false
@@ -302,6 +303,8 @@ object PickupParser {
 
         if (results.isEmpty()) {
             for (match in PING_RE.findAll(normalized)) {
+                val end = match.range.last + 1
+                if (end < normalized.length && normalized[end] == '*') continue
                 val start = match.range.first
                 val before = normalized.substring(maxOf(0, start - 20), start)
                 pushIfValid(match.groupValues[1], before)
@@ -312,6 +315,9 @@ object PickupParser {
             for (match in HYPHEN_RE.findAll(normalized)) {
                 val group1 = match.groupValues[1]
                 val idx = match.range.first + (match.value.length - group1.length)
+                val endIdx = idx + group1.length
+                if (endIdx < normalized.length && normalized[endIdx] == '*') continue
+                if (idx > 0 && normalized[idx - 1] == '*') continue
                 val before = normalized.substring(maxOf(0, idx - 20), idx)
                 val segs = group1.split('-')
                 val looksLikeMonthDay = segs.size == 2 &&
@@ -330,6 +336,8 @@ object PickupParser {
             FALLBACK_CONTEXT_RE.containsMatchIn(normalized)
         ) {
             for (match in FALLBACK_RE.findAll(normalized)) {
+                val end = match.range.last + 1
+                if (end < normalized.length && normalized[end] == '*') continue
                 val start = match.range.first
                 val before = normalized.substring(maxOf(0, start - 20), start)
                 pushIfValid(match.groupValues[1], before)

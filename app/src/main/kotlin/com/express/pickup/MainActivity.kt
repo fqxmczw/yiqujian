@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        PickupNotificationService.ensureBoundOrScan(this)
         viewModel.refreshAutoImportStatus()
         viewModel.drainPendingMessages()
     }

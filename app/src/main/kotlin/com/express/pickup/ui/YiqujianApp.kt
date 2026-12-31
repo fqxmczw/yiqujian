@@ -284,6 +284,7 @@ fun YiqujianApp(
                 onSetSmsIgnoreNow = viewModel::setSmsIgnoreBeforeNow,
                 onClearSmsIgnore = viewModel::clearSmsIgnoreBefore,
                 onSetNotifyEnabled = viewModel::setNotifyCaptureEnabled,
+                onSyncNotificationsNow = viewModel::syncNotificationsNow,
                 onOpenNotifySettings = viewModel::openNotificationSettings,
                 onOpenAppSettings = viewModel::openAppSettings,
                 onDismiss = viewModel::closeImportSheet,

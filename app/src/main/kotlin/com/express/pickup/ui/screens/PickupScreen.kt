@@ -103,9 +103,11 @@ fun PickupScreen(
 
     val smsReady = state.autoStatus.hasSmsPermission
     val notifyGranted = state.autoStatus.hasNotificationAccess
-    val notifyActive = notifyGranted && state.autoStatus.notifyEnabled
+    val notifyEnabled = notifyGranted && state.autoStatus.notifyEnabled
+    val notifyActive = notifyEnabled && state.autoStatus.isNotifyConnected
     val notifyBadge = when {
         notifyActive -> "开"
+        notifyEnabled -> "待连"
         notifyGranted -> "暂停"
         else -> "关"
     }

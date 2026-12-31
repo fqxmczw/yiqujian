@@ -80,4 +80,14 @@ class PickupStateEngineTest {
         assertEquals("家人", names["2"])
         assertEquals("专属码 2", names["3"])
     }
+
+    @Test
+    fun importParsedItemsCapsAddedCountAtMaxPending() {
+        val batch = (1..105).map { idx ->
+            ParsedArrival("1-2-${1000 + idx}", "递管家快递柜", "notification", "拼多多", 1_730_000_000_000L + idx, "")
+        }
+        val outcome = PickupStateEngine.importParsedItems(PickupState(), batch)
+        assertEquals(PickupStateEngine.MAX_PENDING_CODES, outcome.state.codes.size)
+        assertEquals(PickupStateEngine.MAX_PENDING_CODES, outcome.addedCount)
+    }
 }

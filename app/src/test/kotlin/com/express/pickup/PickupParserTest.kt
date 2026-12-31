@@ -166,4 +166,36 @@ class PickupParserTest {
         assertEquals(1, detailed.completed.size)
         assertEquals(tNew, detailed.completed[0].timestamp)
     }
+
+    @Test
+    fun extractsBracketedPinduoduoAndLockerCodesAndPreservesLockerSuffix() {
+        val original = "您的商品已存放至递管家快递柜，请凭取件码（L10-20）及时取件，今日共1个快递待取。"
+        val parsedOriginal = PickupParser.parseRecords(
+            listOf(
+                RawMessageRecord(
+                    source = "notification",
+                    app = "拼多多",
+                    title = "商品待取件提醒",
+                    text = original,
+                ),
+            ),
+        )
+        assertEquals(listOf("L10-20"), parsedOriginal.map { it.code })
+        assertEquals("递管家快递柜", parsedOriginal[0].label)
+
+        val numericParen = "您的商品已存放至递管家快递柜，请凭取件码（654321）及时取件，今日共1个快递待取。"
+        assertEquals(listOf("654321"), PickupParser.parseMessages(numericParen).map { it.code })
+
+        val twoLetterParen = "您的商品已存放至递管家快递柜，请凭取件码（LK10-20）及时取件，今日共1个快递待取。"
+        assertEquals(listOf("LK10-20"), PickupParser.parseMessages(twoLetterParen).map { it.code })
+
+        val mixedParen = "您的商品已存放至递管家快递柜，请凭取件码L10-20、（L10-21）及时取件，今日共2个快递待取。"
+        assertEquals(listOf("L10-20", "L10-21"), PickupParser.parseMessages(mixedParen).map { it.code })
+
+        val fullwidthParen = "您的商品已存放至递管家快递柜，请凭取件码（Ｌ１０－２０）及时取件。"
+        assertEquals(listOf("L10-20"), PickupParser.parseMessages(fullwidthParen).map { it.code })
+
+        val masked = "您的商品已存放至递管家快递柜，请凭取件码（L10-20**）及时取件。"
+        assertTrue(PickupParser.parseMessages(masked).isEmpty())
+    }
 }

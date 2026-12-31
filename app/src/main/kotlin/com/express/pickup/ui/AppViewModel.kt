@@ -703,6 +703,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             smsAutoSync = PickupMessageStore.isSmsAutoSyncEnabled(appContext),
             smsScanDays = PickupMessageStore.getSmsScanDays(appContext),
             hasNotificationAccess = PickupNotificationService.isAccessGranted(appContext),
+            isNotifyConnected = PickupNotificationService.isServiceConnected(),
             notifyEnabled = PickupMessageStore.isNotifyCaptureEnabled(appContext),
             notifyCapturedCount = PickupMessageStore.getNotifyCapturedCount(appContext),
             pendingCount = PickupMessageStore.getPendingCount(appContext),
@@ -721,22 +722,43 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onAppFocused() {
+        PickupNotificationService.ensureBoundOrScan(appContext)
         refreshAutoImportStatus()
         drainPendingMessages()
         maybeRunAutoSmsSync()
         checkClipboardSilently()
     }
 
-    fun drainPendingMessages() {
-        val records = PickupMessageStore.drainPendingRecords(appContext)
-        if (records.isEmpty()) return
-        handleIncomingRecords(records)
+    fun syncNotificationsNow() {
+        if (!PickupNotificationService.isAccessGranted(appContext)) {
+            openNotificationSettings()
+            return
+        }
+        val wasConnected = PickupNotificationService.isServiceConnected()
+        val captured = PickupNotificationService.ensureBoundOrScan(appContext)
+        val processedCount = drainPendingMessages()
         refreshAutoImportStatus()
+        when {
+            processedCount > 0 -> Unit
+            captured > 0 -> emitToast("已扫描状态栏通知，旧码或非待取通知已过滤")
+            !wasConnected -> emitToast("已请求重新绑定通知监听；若 ColorOS 仍显示待连接，请重开一次通知使用权")
+            else -> emitToast("已扫描当前通知栏，暂未发现新的取件通知")
+        }
     }
 
-    private fun handleIncomingRecords(records: List<RawMessageRecord>) {
+    fun drainPendingMessages(): Int {
+        val records = PickupMessageStore.peekPendingRecords(appContext)
+        if (records.isEmpty()) return 0
+        val processed = handleIncomingRecords(records)
+        PickupMessageStore.ackPendingRecords(appContext, records.size)
+        refreshAutoImportStatus()
+        return processed
+    }
+
+    private fun handleIncomingRecords(records: List<RawMessageRecord>): Int {
         val shareRecords = records.filter { it.source == "share" }
         val autoRecords = records.filter { it.source != "share" }
+        var changedCount = 0
 
         if (autoRecords.isNotEmpty()) {
             val detailed = PickupParser.parseRecordsDetailed(autoRecords)
@@ -750,6 +772,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (signOff.clearedCount > 0 || signOff.recordedCount > 0 || imported.addedCount > 0) {
                 commitPickupState(imported.state)
             }
+            changedCount += imported.addedCount + signOff.clearedCount
             when {
                 imported.addedCount > 0 && signOff.clearedCount > 0 ->
                     emitToast("新导入 ${imported.addedCount} 个取件码，自动核销 ${signOff.clearedCount} 个已签收件")
@@ -766,10 +789,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 .filter { it.isNotBlank() }
                 .joinToString("\n\n")
             if (combined.isNotEmpty()) {
+                changedCount++
                 switchTab(AppTab.PICKUP)
                 openImportSheet(ImportSheetTab.PASTE, prefillText = combined)
             }
         }
+        return changedCount
     }
 
     fun maybeRunAutoSmsSync() {

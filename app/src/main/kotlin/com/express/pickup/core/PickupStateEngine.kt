@@ -194,13 +194,14 @@ object PickupStateEngine {
             return ImportOutcome(state, 0, duplicateCount, skippedHandledCount, emptyList())
         }
 
-        val updatedCodes = (addedItems + state.codes).take(MAX_PENDING_CODES)
+        val retainedAdded = addedItems.take(MAX_PENDING_CODES)
+        val updatedCodes = (retainedAdded + state.codes).take(MAX_PENDING_CODES)
         return ImportOutcome(
             state = state.copy(codes = updatedCodes, handledMap = handled),
-            addedCount = addedItems.size,
+            addedCount = retainedAdded.size,
             duplicateCount = duplicateCount,
             skippedHandledCount = skippedHandledCount,
-            addedItems = addedItems,
+            addedItems = retainedAdded,
         )
     }
 

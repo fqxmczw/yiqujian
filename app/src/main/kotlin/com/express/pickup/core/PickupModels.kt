@@ -96,6 +96,7 @@ data class AutoImportStatus(
     val smsAutoSync: Boolean = true,
     val smsScanDays: Int = 7,
     val hasNotificationAccess: Boolean = false,
+    val isNotifyConnected: Boolean = false,
     val notifyEnabled: Boolean = true,
     val notifyCapturedCount: Int = 0,
     val pendingCount: Int = 0,

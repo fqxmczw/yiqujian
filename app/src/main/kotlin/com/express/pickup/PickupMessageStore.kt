@@ -5,15 +5,16 @@ import android.content.SharedPreferences
 import com.express.pickup.core.RawMessageRecord
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 
 /**
  * Purely local SharedPreferences store for captured notifications, shares, and auto-import settings.
- * Preserves the exact SharedPreferences name ("pickup_auto_import") and keys from v1.x for seamless upgrades.
+ * Preserves the exact SharedPreferences name ("pickup_auto_import") and settings keys from v1.x.
  */
 object PickupMessageStore {
     private const val PREFS_NAME = "pickup_auto_import"
     private const val KEY_PENDING = "pending_messages"
-    private const val KEY_RECENT_HASHES = "recent_hashes"
+    private const val KEY_RECENT_HASHES_V2 = "recent_hashes_v2"
     private const val KEY_SMS_AUTO_SYNC = "sms_auto_sync"
     private const val KEY_SMS_SCAN_DAYS = "sms_scan_days"
     private const val KEY_NOTIFY_ENABLED = "notify_enabled"
@@ -23,6 +24,7 @@ object PickupMessageStore {
     private const val KEY_SMS_IGNORE_BEFORE = "sms_ignore_before_ts"
     private const val MAX_PENDING = 80
     private const val MAX_HASHES = 120
+    private const val DEDUP_WINDOW_MS = 12L * 3_600_000L
 
     private val STRONG_KEYWORDS = arrayOf(
         "取件码", "提货码", "取货码", "开箱码", "取件密码", "提货密码", "取货密码",
@@ -97,26 +99,32 @@ object PickupMessageStore {
         text: String?,
         timestamp: Long,
     ): Boolean {
-        if (context == null || text.isNullOrBlank()) return false
+        if (context == null) return false
         val safeTitle = title?.trim().orEmpty()
-        val safeText = text.trim()
+        val safeText = text?.trim().orEmpty()
+        if (safeTitle.isEmpty() && safeText.isEmpty()) return false
+
+        val effectiveTitle = if (safeText.isEmpty()) "" else safeTitle
+        val effectiveText = safeText.ifEmpty { safeTitle }
         val safeApp = app?.trim().orEmpty()
         val safeSource = source ?: "notification"
-        val ts = if (timestamp > 0L) timestamp else System.currentTimeMillis()
+        val now = System.currentTimeMillis()
+        val ts = if (timestamp > 0L) timestamp else now
 
         val sp = prefs(context)
-        val signature = "$safeSource|$safeTitle|$safeText"
-        if (safeSource != "share" && isRecentDuplicate(sp, signature)) {
+        val signature = "$safeSource|$safeApp|$effectiveTitle|$effectiveText"
+        val hash = sha256Hex(signature)
+        if (safeSource != "share" && isRecentDuplicate(sp, hash, now)) {
             return false
         }
 
         try {
-            var pending = JSONArray(sp.getString(KEY_PENDING, "[]"))
+            var pending = parseJsonArraySafely(sp.getString(KEY_PENDING, "[]"))
             val item = JSONObject().apply {
                 put("source", safeSource)
                 put("app", safeApp)
-                put("title", safeTitle)
-                put("text", safeText)
+                put("title", effectiveTitle)
+                put("text", effectiveText)
                 put("timestamp", ts)
             }
             pending.put(item)
@@ -131,7 +139,7 @@ object PickupMessageStore {
 
             val editor = sp.edit().putString(KEY_PENDING, pending.toString())
             if (safeSource != "share") {
-                recordRecentHash(sp, editor, signature)
+                recordRecentHash(sp, editor, hash, now)
             }
             if (safeSource == "notification") {
                 editor.putInt(KEY_NOTIFY_COUNT, sp.getInt(KEY_NOTIFY_COUNT, 0) + 1)
@@ -146,70 +154,126 @@ object PickupMessageStore {
         return true
     }
 
-    private fun isRecentDuplicate(sp: SharedPreferences, signature: String): Boolean {
-        return try {
-            val hash = Integer.toHexString(signature.hashCode()) + "_" + signature.length
-            val hashes = JSONArray(sp.getString(KEY_RECENT_HASHES, "[]"))
-            for (i in 0 until hashes.length()) {
-                if (hash == hashes.optString(i)) return true
-            }
-            false
-        } catch (_: Exception) {
-            false
-        }
+    private fun parseJsonArraySafely(raw: String?): JSONArray = try {
+        if (raw.isNullOrBlank()) JSONArray() else JSONArray(raw)
+    } catch (_: Exception) {
+        JSONArray()
     }
 
-    private fun recordRecentHash(sp: SharedPreferences, editor: SharedPreferences.Editor, signature: String) {
+    private fun sha256Hex(input: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+        val hex = StringBuilder(digest.size * 2)
+        for (b in digest) {
+            val v = b.toInt() and 0xFF
+            hex.append(HEX_CHARS[v ushr 4])
+            hex.append(HEX_CHARS[v and 0x0F])
+        }
+        return hex.toString()
+    }
+
+    private fun loadRecentHashMap(sp: SharedPreferences, now: Long): MutableMap<String, Long> {
+        val map = LinkedHashMap<String, Long>()
+        val raw = sp.getString(KEY_RECENT_HASHES_V2, null) ?: return map
         try {
-            val hash = Integer.toHexString(signature.hashCode()) + "_" + signature.length
-            var hashes = JSONArray(sp.getString(KEY_RECENT_HASHES, "[]"))
-            hashes.put(hash)
-            if (hashes.length() > MAX_HASHES) {
-                val trimmed = JSONArray()
-                for (i in hashes.length() - MAX_HASHES until hashes.length()) {
-                    trimmed.put(hashes.get(i))
+            val obj = JSONObject(raw)
+            val cutoff = now - DEDUP_WINDOW_MS
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val ts = obj.optLong(key, 0L)
+                if (ts >= cutoff) {
+                    map[key] = ts
                 }
-                hashes = trimmed
             }
-            editor.putString(KEY_RECENT_HASHES, hashes.toString())
+        } catch (_: Exception) {
+            // Reset corrupted hash cache safely.
+        }
+        return map
+    }
+
+    private fun isRecentDuplicate(sp: SharedPreferences, hash: String, now: Long): Boolean {
+        val map = loadRecentHashMap(sp, now)
+        val prevTs = map[hash] ?: return false
+        return (now - prevTs) < DEDUP_WINDOW_MS
+    }
+
+    private fun recordRecentHash(
+        sp: SharedPreferences,
+        editor: SharedPreferences.Editor,
+        hash: String,
+        now: Long,
+    ) {
+        try {
+            val map = loadRecentHashMap(sp, now)
+            map[hash] = now
+            val pruned = map.entries
+                .sortedByDescending { it.value }
+                .take(MAX_HASHES)
+            val out = JSONObject()
+            for ((k, v) in pruned) {
+                out.put(k, v)
+            }
+            editor.putString(KEY_RECENT_HASHES_V2, out.toString())
         } catch (_: Exception) {
             // Ignore hash cache error.
         }
     }
 
     @Synchronized
-    fun drainPendingRecords(context: Context): List<RawMessageRecord> {
+    fun peekPendingRecords(context: Context): List<RawMessageRecord> {
         val sp = prefs(context)
         val raw = sp.getString(KEY_PENDING, "[]") ?: "[]"
         if (raw == "[]") return emptyList()
-        sp.edit().putString(KEY_PENDING, "[]").apply()
-        return try {
-            val arr = JSONArray(raw)
-            buildList(arr.length()) {
-                for (i in 0 until arr.length()) {
-                    val obj = arr.optJSONObject(i) ?: continue
-                    add(
-                        RawMessageRecord(
-                            source = obj.optString("source", "notification"),
-                            app = obj.optString("app", ""),
-                            title = obj.optString("title", ""),
-                            text = obj.optString("text", ""),
-                            timestamp = obj.optLong("timestamp", System.currentTimeMillis()),
-                        ),
-                    )
-                }
-            }
+        val arr = try {
+            JSONArray(raw)
         } catch (_: Exception) {
-            emptyList()
+            sp.edit().putString(KEY_PENDING, "[]").apply()
+            return emptyList()
+        }
+        return buildList(arr.length()) {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                add(
+                    RawMessageRecord(
+                        source = obj.optString("source", "notification"),
+                        app = obj.optString("app", ""),
+                        title = obj.optString("title", ""),
+                        text = obj.optString("text", ""),
+                        timestamp = obj.optLong("timestamp", System.currentTimeMillis()),
+                    ),
+                )
+            }
         }
     }
 
     @Synchronized
-    fun getPendingCount(context: Context): Int = try {
-        JSONArray(prefs(context).getString(KEY_PENDING, "[]")).length()
-    } catch (_: Exception) {
-        0
+    fun ackPendingRecords(context: Context, count: Int) {
+        if (count <= 0) return
+        val sp = prefs(context)
+        val arr = parseJsonArraySafely(sp.getString(KEY_PENDING, "[]"))
+        if (count >= arr.length()) {
+            sp.edit().putString(KEY_PENDING, "[]").apply()
+            return
+        }
+        val remaining = JSONArray()
+        for (i in count until arr.length()) {
+            remaining.put(arr.get(i))
+        }
+        sp.edit().putString(KEY_PENDING, remaining.toString()).apply()
     }
+
+    @Synchronized
+    fun drainPendingRecords(context: Context): List<RawMessageRecord> {
+        val records = peekPendingRecords(context)
+        if (records.isNotEmpty()) {
+            ackPendingRecords(context, records.size)
+        }
+        return records
+    }
+
+    @Synchronized
+    fun getPendingCount(context: Context): Int =
+        parseJsonArraySafely(prefs(context).getString(KEY_PENDING, "[]")).length()
 
     fun isSmsAutoSyncEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_SMS_AUTO_SYNC, true)
@@ -251,4 +315,6 @@ object PickupMessageStore {
     fun setSmsIgnoreBeforeTs(context: Context, ts: Long) {
         prefs(context).edit().putLong(KEY_SMS_IGNORE_BEFORE, maxOf(0L, ts)).apply()
     }
+
+    private const val HEX_CHARS = "0123456789abcdef"
 }
